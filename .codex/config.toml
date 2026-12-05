@@ -1,0 +1,13 @@
+# Project-only MCP settings. Existing user settings remain untouched.
+[mcp_servers.playwright]
+command = "npx.cmd"
+args = ["-y", "@playwright/mcp@latest"]
+startup_timeout_sec = 60
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+
+[mcp_servers.shadcn]
+command = "npx.cmd"
+args = ["-y", "shadcn@latest", "mcp"]
+startup_timeout_sec = 60
