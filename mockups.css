@@ -1,0 +1,184 @@
+:root {
+  --paper: #fff0dd;
+  --display-hand: "Emotical", "Caveat", cursive;
+  --display-mono: "Intel One Mono", monospace;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sketch-shell .site-header { display: none; }
+.sketch-shell .site-main { width: 100%; }
+.sketch-canvas {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 658px);
+  aspect-ratio: 658 / 1280;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+
+.landing-layer,
+.landing-title,
+.landing-start-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  pointer-events: none;
+}
+
+.landing-title:focus { outline: none; }
+.landing-lettering { visibility: hidden; }
+.landing-title[data-original="true"] .landing-lettering { visibility: visible; }
+.landing-phrase {
+  position: absolute;
+  top: 6.7%;
+  left: 7%;
+  width: 87%;
+  visibility: visible;
+}
+.landing-title[data-original="true"] .landing-phrase { visibility: hidden; }
+.landing-phrase .phrase-top {
+  display: inline-block;
+  width: max-content;
+  color: #2a2826;
+  font: 800 14cqw/1 Arial, sans-serif;
+  letter-spacing: -.025em;
+  transform: rotate(8deg) scaleX(var(--fit, 1));
+  transform-origin: left center;
+}
+.landing-phrase .phrase-bottom {
+  position: absolute;
+  top: 1.12em;
+  left: 1%;
+  margin: 0;
+  font: 400 12cqw/1 var(--display-hand);
+  color: var(--red);
+  transform: rotate(5deg);
+}
+
+.sketch-part {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  margin: 0;
+  pointer-events: none;
+}
+.sketch-part img { display: block; width: 100%; height: 100%; }
+.sketch-hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.sketch-hit::after { content: ""; position: absolute; inset: -14px -5px; }
+.sketch-hit:disabled { pointer-events: none; }
+.landing-start {
+  z-index: 1;
+  top: 32.1%;
+  left: 7.9%;
+  width: 83.9%;
+  height: 35.1%;
+  border-radius: 30%;
+}
+.landing-mascot { z-index: 2; }
+.landing-start-art { transition: filter .16s ease; }
+.landing-sketch:has(.landing-start:active) .landing-start-art { filter: brightness(.9); }
+
+.shape-drag { z-index: 2; cursor: grab; pointer-events: auto; touch-action: none; }
+.shape-drag:active { cursor: grabbing; }
+.shape-figure { z-index: 1; }
+.shape-piece {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  padding: 3% 3% 2%;
+  border: 2px solid var(--ink);
+  border-radius: 32% 55% 40% 47%;
+  background: #e4ff00;
+  font: 400 5cqw/1 var(--display-hand);
+}
+.shape-piece svg { height: 100%; min-height: 0; fill: var(--ink); }
+.shape-progress { font: 400 6.3cqw/1.1 var(--display-hand); text-align: center; }
+.sketch-score {
+  position: absolute;
+  top: 81.9%;
+  left: 50.2%;
+  color: var(--red);
+  font: 400 11cqw/1 var(--display-hand);
+}
+.sketch-notice {
+  position: absolute;
+  top: 90.2%;
+  right: 7%;
+  width: 70%;
+  margin: 0;
+  text-align: right;
+  font: 600 clamp(12px, 3.2cqw, 18px)/1.25 var(--body);
+}
+.sketch-finish {
+  position: absolute;
+  top: 81.5%;
+  left: 7.5%;
+  min-height: 44px;
+  padding: 5px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 13% 9% 12% 7%;
+  background: #e4ff00;
+  color: var(--ink);
+  font: 600 clamp(12px, 3.5cqw, 18px)/1.1 var(--body);
+}
+.tile-broken { opacity: .16; }
+.forbidden-pressed { filter: saturate(.35) brightness(.93); }
+.answer-chosen { filter: drop-shadow(0 0 2px var(--ink)); }
+.answer-other { opacity: .48; }
+.parking-status { font: 400 5.2cqw/1 var(--display-hand); }
+.parking-status b { font: 700 .9em/1 var(--display-mono); }
+.parking-player { z-index: 1; transform: rotate(var(--angle)); }
+.parking-sketch-controls { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 7px; pointer-events: auto; }
+.parking-sketch-controls button {
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 9% 15% 11% 10%;
+  background: #e8efb7;
+  font-size: clamp(11px, 3.3cqw, 16px);
+}
+
+.playing-shell .skip-game img { display: block; width: min(100%, 165px); }
+.playing-shell .home-bottom img { display: block; width: 94px; }
+.playing-shell .runner-board,
+.playing-shell .flappy-board,
+.playing-shell .tetris-grid,
+.playing-shell .gift-board {
+  border-color: transparent;
+  background: url('./assets/game-sketches/frame-forbidden.svg') center / 100% 100% no-repeat;
+}
+.playing-shell .runner-board,
+.playing-shell .flappy-board { padding: 2%; }
+.playing-shell .runner-lanes { inset: 2% 5%; }
+.playing-shell .tetris-grid { padding: 6%; }
+.playing-shell .gift-board { padding: 6%; }
+.playing-shell .gift-option { background: #e8efb7; }
+.playing-shell .gift-option.selected { background: var(--lime); }
+
+@media (min-width: 700px) {
+  .sketch-canvas { max-width: max(360px, 51svh); }
+  .playing-shell .site-main { max-width: 740px; }
+  .sketch-shell .site-main { max-width: none; }
+}

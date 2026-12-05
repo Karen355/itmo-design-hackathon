@@ -7,6 +7,7 @@
   <title>Погрешность — презентация версии Vercel</title>
   <style>
     @font-face { font-family: Emotical; src: url("../../assets/fonts/EmoticalTypeface.otf") format("opentype"); font-display: swap; }
+    @font-face { font-family: IntelMono; src: url("../../assets/fonts/IntelOneMono-Bold.woff2") format("woff2"); font-display: swap; }
     :root { --paper:#fff0dc; --ink:#292724; --red:#ff3b0a; --lime:#def221; }
     * { box-sizing:border-box; }
     html { scroll-behavior:smooth; scroll-snap-type:y mandatory; }
@@ -14,38 +15,53 @@
     button,a { -webkit-tap-highlight-color:transparent; }
     a { color:inherit; }
     .slide { min-height:100dvh; padding:clamp(28px,5vw,68px); display:grid; grid-template-columns:1.04fr .96fr; gap:clamp(24px,5vw,90px); align-items:center; scroll-snap-align:start; overflow:hidden; position:relative; }
-    .slide::after { content:attr(data-page); position:absolute; right:28px; bottom:20px; font-size:12px; font-weight:700; letter-spacing:.12em; color:#655e54; }
-    .eyebrow { margin:0 0 25px; color:var(--red); text-transform:uppercase; font-weight:800; letter-spacing:.15em; font-size:13px; }
-    h1,h2 { margin:0; font-size:clamp(54px,6.8vw,118px); font-weight:900; letter-spacing:-.08em; line-height:.9; }
+    .slide::after { content:attr(data-page); position:absolute; right:28px; bottom:20px; font:700 12px IntelMono,monospace; letter-spacing:.1em; color:#655e54; }
+    .eyebrow { margin:0 0 25px; color:#b8280b; text-transform:uppercase; font:700 15px IntelMono,monospace; letter-spacing:.02em; }
+    h1,h2 { margin:0; font-size:clamp(54px,6.8vw,118px); font-weight:900; letter-spacing:-.075em; line-height:.93; }
     h2 { font-size:clamp(48px,5.7vw,98px); }
     h1 em,h2 em { display:inline-block; color:var(--red); font-family:Emotical,cursive; font-style:normal; font-weight:400; letter-spacing:0; transform:rotate(-5deg); }
     p { max-width:790px; font-size:clamp(20px,2.1vw,30px); line-height:1.35; }
     .lede { max-width:700px; margin:34px 0 0; }
     .micro { font-size:15px; line-height:1.4; color:#625b51; }
-    .phone { width:min(100%,380px); max-height:80dvh; object-fit:contain; justify-self:center; filter:drop-shadow(14px 14px 0 rgba(41,39,36,.12)); }
+    .phone { width:min(100%,380px); max-height:80dvh; object-fit:contain; justify-self:center; filter:drop-shadow(12px 12px 0 rgba(41,39,36,.14)); transform:rotate(2deg); }
     .phone.wide { width:min(100%,420px); }
-    .stamp { display:inline-block; margin-top:32px; padding:13px 22px; background:var(--lime); border:3px solid var(--ink); transform:rotate(-3deg); font-family:Emotical,cursive; font-size:clamp(28px,3vw,46px); }
+    .stamp { display:inline-block; margin-top:32px; padding:20px 34px; background:var(--red); color:var(--paper); border-radius:42% 56% 43% 33% / 34% 45% 57% 51%; transform:rotate(-4deg); font-family:Emotical,cursive; font-size:clamp(28px,3vw,46px); }
+    .cover h1 { max-width:860px; }
+    .cover h1 .top { display:block; font-size:.72em; transform:rotate(2deg); transform-origin:left bottom; }
+    .cover h1 em { font-size:1.25em; transform:rotate(-5deg) translateX(5%); }
+    .cover .lede { max-width:640px; }
+    .scribble { width:min(76%,540px); height:58px; display:block; margin:4px 0 -12px 8%; overflow:visible; }
+    .scribble path { fill:none; stroke:var(--ink); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+    .cover::before { content:""; position:absolute; width:150px; height:150px; right:5%; top:5%; border:4px solid var(--ink); border-radius:49% 44% 51% 47%; transform:rotate(16deg); opacity:.15; pointer-events:none; }
     .problem { grid-template-columns:1fr; align-content:center; }
-    .problem h2 { max-width:980px; }
-    .problem p { max-width:880px; }
+    .problem > div { position:relative; z-index:1; }
+    .problem h2 { max-width:850px; }
+    .problem p { max-width:790px; }
+    .problem .mascot { position:absolute; width:min(32vw,440px); height:min(64vh,560px); right:3%; bottom:10%; object-fit:cover; object-position:center bottom; transform:rotate(5deg); z-index:0; }
     .line { width:80%; height:5px; background:var(--ink); transform:rotate(-2deg); margin:28px 0 0; }
+    .problem .line { background:var(--red); width:65%; }
     .games { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; grid-column:1/-1; align-items:start; }
     .games figure { margin:0; }
     .games img { width:100%; max-height:53dvh; object-fit:contain; display:block; }
-    .games figcaption { margin-top:10px; font-size:clamp(14px,1.3vw,20px); font-weight:800; text-align:center; }
+    .games figcaption { margin-top:10px; font-family:Emotical,Arial,sans-serif; font-size:clamp(22px,2.1vw,30px); text-align:center; }
+    .games figure:nth-child(odd) { transform:rotate(-2deg); }
+    .games figure:nth-child(even) { transform:rotate(2deg); }
     .games-slide { grid-template-columns:1fr; gap:15px; align-content:center; }
     .games-slide h2 { font-size:clamp(45px,5vw,77px); }
+    .games-slide .micro { margin:8px 0 0; }
     .demo { grid-template-columns:1fr 1fr; }
     .demo-video { width:min(100%,370px); height:min(78dvh,720px); object-fit:contain; background:#fff6e8; border:3px solid var(--ink); border-radius:16px; justify-self:center; }
     .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; grid-column:1/-1; }
     .step { border-top:4px solid var(--ink); padding-top:22px; }
-    .step b { display:block; margin-bottom:18px; color:var(--red); font-size:16px; }
+    .step b { display:block; margin-bottom:18px; color:var(--red); font:700 18px IntelMono,monospace; }
     .step strong { font-size:clamp(22px,2.2vw,33px); line-height:1.15; }
     .step p { font-size:clamp(16px,1.45vw,22px); }
     .final { grid-template-columns:1fr 360px; }
+    .final { background:var(--lime); }
     .final h2 { max-width:950px; }
+    .final h2 em { color:var(--ink); }
     .final a.url { display:block; margin-top:30px; overflow-wrap:anywhere; font-size:clamp(18px,2.1vw,30px); font-weight:800; text-decoration-thickness:3px; text-underline-offset:6px; }
-    .qr { width:min(100%,320px); padding:14px; background:white; border:3px solid var(--ink); justify-self:center; }
+    .qr { width:min(100%,320px); padding:14px; background:white; border:3px solid var(--ink); justify-self:center; transform:rotate(3deg); }
     .nav { position:fixed; z-index:20; bottom:18px; left:22px; display:flex; gap:8px; }
     .nav button { width:38px; height:38px; background:var(--paper); border:2px solid var(--ink); font-size:20px; cursor:pointer; }
     .nav button:focus-visible,a:focus-visible,video:focus-visible { outline:4px solid var(--red); outline-offset:3px; }
@@ -56,8 +72,10 @@
       p { font-size:19px; }
       .phone { max-height:47dvh; width:min(62%,270px); }
       .games { grid-template-columns:repeat(2,1fr); gap:10px; }
-      .games img { max-height:27dvh; }
-      .games figcaption { font-size:13px; }
+      .games img { max-height:23dvh; }
+      .games figcaption { font-size:19px; }
+      .cover h1 .top { font-size:.8em; }
+      .scribble { height:32px; }
       .demo-video { max-height:54dvh; }
       .steps { grid-template-columns:1fr; gap:10px; }
       .step { padding-top:8px; }
@@ -65,47 +83,49 @@
       .step p { margin:6px 0; }
       .qr { width:170px; }
       .final { justify-items:start; }
+      .problem .mascot { width:38vw; height:36vh; right:-8%; bottom:8%; opacity:.38; }
     }
     @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
   </style>
 </head>
 <body>
-  <section class="slide" data-page="01 / 06">
-    <div><p class="eyebrow">Погрешность · версия Vercel</p><h1>Позволь себе <em>ошибку</em></h1><p class="lede">Место, где можно нажать не туда, выбрать неверный ответ и продолжить играть.</p><span class="stamp">Сделать тренинг ↗</span></div>
+  <section class="slide cover" data-page="01 / 06">
+    <div><p class="eyebrow">Игровой антистресс-сервис · Vercel</p><h1><span class="top">Позволь себе</span><em>ошибку</em></h1><svg class="scribble" viewBox="0 0 540 58" aria-hidden="true"><path d="M4 35C90 11 171 43 258 26S433 30 520 13M491 4l29 9-17 26"/></svg><p class="lede">Играй неправильно. Получай удовольствие.</p><span class="stamp">Сделать тренинг ↗</span></div>
     <img class="phone" src="frames/01.png" alt="Главный экран версии Vercel с красной кнопкой и рисованным персонажем">
   </section>
   <section class="slide problem" data-page="02 / 06">
-    <div><p class="eyebrow">Знакомое чувство</p><h2>Первый шаг трудно сделать, когда хочется <em>сразу правильно</em></h2><div class="line"></div><p>«Погрешность» предлагает начать с маленькой игровой ошибки. Никакой анкеты перед первой попыткой.</p></div>
+    <div><p class="eyebrow">Знакомое чувство</p><h2>Опять надо сделать <em>идеально?</em></h2><div class="line"></div><p>Когда боишься промахнуться, даже первый шаг даётся тяжело. Здесь можно начать с короткой игры, где неправильный ход становится поводом улыбнуться.</p></div>
+    <img class="mascot" src="../../assets/landing-sketch/mascot.svg" alt="" aria-hidden="true">
   </section>
   <section class="slide games-slide" data-page="03 / 06">
-    <div><p class="eyebrow">Что уже есть в версии Vercel</p><h2>Игры, в которых правила <em>сбиты</em></h2></div>
+    <div><p class="eyebrow">Макеты игровой линейки</p><h2>Игры, в которых правила <em>сбиты</em></h2><p class="micro">Эти четыре экрана прислала команда как дизайн-макеты. На живом сайте проверена игра «Не та дверь».</p></div>
     <div class="games">
-      <figure><img src="frames/02.png" alt="Экран игры «Фигурка мимо»"><figcaption>Фигурка мимо</figcaption></figure>
-      <figure><img src="frames/03.png" alt="Экран игры «Нет правильного ответа»"><figcaption>Нет правильного ответа</figcaption></figure>
-      <figure><img src="frames/04.png" alt="Экран игры «Сломай мозаику»"><figcaption>Сломай мозаику</figcaption></figure>
-      <figure><img src="frames/05.png" alt="Экран игры «Не нажимать»"><figcaption>Не нажимать</figcaption></figure>
+      <figure><img src="../../assets/game-sketches/mockup-shape.svg" alt="Макет игры «Фигурка мимо»"><figcaption>Фигурка мимо</figcaption></figure>
+      <figure><img src="../../assets/game-sketches/mockup-quiz.svg" alt="Макет игры «Нет правильного ответа»"><figcaption>Нет правильного ответа</figcaption></figure>
+      <figure><img src="../../assets/game-sketches/mockup-mosaic.svg" alt="Макет игры «Сломай мозаику»"><figcaption>Сломай мозаику</figcaption></figure>
+      <figure><img src="../../assets/game-sketches/mockup-forbidden.svg" alt="Макет игры «Не нажимать»"><figcaption>Не нажимать</figcaption></figure>
     </div>
   </section>
   <section class="slide demo" data-page="04 / 06">
-    <div><p class="eyebrow">Демонстрация интерфейса</p><h2>Ошибку можно <em>попробовать</em></h2><p>Короткий видеообзор реальных экранов. Для живой демонстрации откройте приложение по ссылке на финальном слайде.</p><p class="micro">Видеообзор составлен из скриншотов интерфейса; это не запись взаимодействия пользователя.</p></div>
-    <video class="demo-video" src="demo-screens.mp4" poster="frames/01.png" controls playsinline preload="metadata" aria-label="Видеообзор экранов версии Vercel"></video>
+    <div><p class="eyebrow">Демонстрация концепции</p><h2>Одна кнопка. <em>Игра.</em> Ещё ход.</h2><p>В видео собраны скриншот главной страницы Vercel и четыре макета игр. Живую версию можно открыть по ссылке на финальном слайде.</p></div>
+    <video class="demo-video" src="demo-screens.mp4" poster="frames/01.png" controls playsinline preload="metadata" aria-label="Видеообзор главной страницы Vercel и макетов игр"></video>
   </section>
   <section class="slide" data-page="05 / 06">
-    <div><p class="eyebrow">Ценность для игрока</p><h2>Здесь ошибка — это <em>следующий ход</em></h2><p>Заходишь по ссылке, пробуешь странное правило, видишь результат и выбираешь другую игру. Можно остановиться в любой момент.</p></div>
-    <div class="steps"><div class="step"><b>01</b><strong>Без подготовки</strong><p>Первая игра начинается после одной кнопки.</p></div><div class="step"><b>02</b><strong>Без идеала</strong><p>Игры намеренно поощряют неожиданный выбор.</p></div><div class="step"><b>03</b><strong>Без давления</strong><p>Не нужно делиться личной историей, чтобы попробовать.</p></div></div>
+    <div><p class="eyebrow">Как это работает</p><h2>Маленькая ставка. <em>Большая улыбка.</em></h2><p>В живой версии кнопка «Сделать тренинг» открывает игру «Не та дверь»: нужно открыть три двери, которые никуда не ведут. Есть кнопка «Другая игра».</p></div>
+    <div class="steps"><div class="step"><b>01</b><strong>Без подготовки</strong><p>Начать можно сразу на сайте.</p></div><div class="step"><b>02</b><strong>Промах разрешён</strong><p>Знакомое действие получает неожиданное правило.</p></div><div class="step"><b>03</b><strong>Ещё попытка</strong><p>После первого раунда можно выбрать другую игру.</p></div></div>
   </section>
   <section class="slide final" data-page="06 / 06">
-    <div><p class="eyebrow">Попробуйте сами</p><h2>Сделайте первую <em>ошибку</em></h2><a class="url" href="https://pozvol-oshibku.vercel.app/">pozvol-oshibku.vercel.app</a><p class="micro">Версия Vercel · открывается в браузере</p></div>
+    <div><p class="eyebrow">Попробуйте сами</p><h2>Позволь себе <em>ошибку</em></h2><p>Удивиться. Улыбнуться. И попробовать ещё раз.</p><a class="url" href="https://pozvol-oshibku.vercel.app/">pozvol-oshibku.vercel.app</a><p class="micro">Работающая версия Vercel · открывается в браузере</p></div>
     <img class="qr" src="qr-vercel.png" alt="QR-код ведёт на pozvol-oshibku.vercel.app">
   </section>
   <div class="nav" aria-label="Управление слайдами"><button type="button" id="prev" aria-label="Предыдущий слайд">↑</button><button type="button" id="next" aria-label="Следующий слайд">↓</button></div>
   <script>
     const slides = [...document.querySelectorAll('.slide')];
-    const current = () => Math.min(slides.length - 1, Math.max(0, Math.round(scrollY / innerHeight)));
+    const current = () => slides.reduce((closest, slide, index) => Math.abs(slide.getBoundingClientRect().top) < Math.abs(slides[closest].getBoundingClientRect().top) ? index : closest, 0);
     const go = n => slides[Math.min(slides.length - 1, Math.max(0, n))].scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
     document.getElementById('prev').onclick = () => go(current() - 1);
     document.getElementById('next').onclick = () => go(current() + 1);
-    addEventListener('keydown', e => { if (['ArrowDown','PageDown','ArrowRight'].includes(e.key)) { e.preventDefault(); go(current()+1); } if (['ArrowUp','PageUp','ArrowLeft'].includes(e.key)) { e.preventDefault(); go(current()-1); } });
+    addEventListener('keydown', e => { if (e.target.closest?.('video')) return; if (['ArrowDown','PageDown','ArrowRight'].includes(e.key)) { e.preventDefault(); go(current()+1); } if (['ArrowUp','PageUp','ArrowLeft'].includes(e.key)) { e.preventDefault(); go(current()-1); } });
   </script>
 </body>
 </html>

@@ -7,27 +7,6 @@ const phrases = [
   ["НАЧАТЬ", "криво"]
 ];
 
-const quiz = [
-  { prompt: "Круглый проём. Что хуже всего подойдёт?", gate: "M50 12a38 38 0 1 1 0 76a38 38 0 1 1 0-76", options: [
-    { label: "Круг", path: "M50 18a32 32 0 1 1 0 64a32 32 0 1 1 0-64", points: 0 },
-    { label: "Овал", path: "M50 14c22 0 30 16 30 36S72 86 50 86 20 70 20 50 28 14 50 14Z", points: 1 },
-    { label: "Квадрат", path: "M19 19h62v62H19Z", points: 2 },
-    { label: "Звезда", path: "M50 5 61 36 94 35 68 55 78 88 50 69 22 88 32 55 6 35 39 36Z", points: 3 }
-  ] },
-  { prompt: "Квадратный проём. Что будет совсем мимо?", gate: "M16 16h68v68H16Z", options: [
-    { label: "Каракуля", path: "M12 63c20-52 11 34 31-21s4 48 22-18 9 44 24-19", points: 3 },
-    { label: "Квадрат", path: "M19 19h62v62H19Z", points: 0 },
-    { label: "Прямоугольник", path: "M12 29h76v42H12Z", points: 1 },
-    { label: "Треугольник", path: "M50 9 91 84H9Z", points: 2 }
-  ] },
-  { prompt: "Треугольный проём. Что не встанет никак?", gate: "M50 9 91 84H9Z", options: [
-    { label: "Круг", path: "M50 18a32 32 0 1 1 0 64a32 32 0 1 1 0-64", points: 2 },
-    { label: "Узкий треугольник", path: "M50 8 74 84H26Z", points: 1 },
-    { label: "Каракуля", path: "M12 63c20-52 11 34 31-21s4 48 22-18 9 44 24-19", points: 3 },
-    { label: "Треугольник", path: "M50 11 89 82H11Z", points: 0 }
-  ] }
-];
-
 const runnerObstacles = [0, 2, 1, 0, 2, 1];
 const giftOptions = [
   { label: "Рамка с семейным фото", points: 0 },
@@ -41,10 +20,10 @@ const dishOptions = [
   { label: "Шоколад", points: 0 }, { label: "Чеснок", points: 3 }
 ];
 const flappyGaps = [50, 42, 60, 48];
-const GAME_COUNT = 7;
+const GAME_COUNT = 10;
 const freshState = () => ({
-  screen: "landing", round: 0, quizIndex: 0, quizScore: 0,
-  quizSelection: null, drops: 0, tetrisCells: Array(30).fill(0),
+  screen: "landing", round: 0, drops: 0, tetrisCells: Array(30).fill(0),
+  shapeIndex: 0, shapeScore: 0, mosaicTiles: [], forbiddenPressed: false, numberChoice: null,
   runnerLane: 1, runnerWave: 0, runnerPhase: 0, runnerScore: 0,
   runnerRunning: false, giftChoice: null, dishPicks: [], dishScore: 0,
   parkingX: 50, parkingAngle: 0, parkingMoves: 0,
@@ -68,19 +47,21 @@ let phraseIndex = 0;
 let runnerTimer = null;
 let flappyTimer = null;
 let pointerStartX = null;
+let shapeDrag = null;
 
 function save() {
   try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* Play without storage. */ }
 }
 
 function shell(content) {
-  return `<div class="site-shell ${state.screen === "landing" ? "home-shell" : state.screen === "game" ? "playing-shell" : ""}">
+  const exactLayout = state.screen === "landing" || state.screen === "game" && exactRounds.has(state.round);
+  return `<div class="site-shell ${exactLayout ? "sketch-shell" : ""} ${state.screen === "landing" ? "home-shell" : state.screen === "game" ? "playing-shell" : ""}">
     <header class="site-header">
       <button class="brand" type="button" data-action="home" aria-label="Погрешность, на главную">Погрешность.</button>
       <button class="top-link" type="button" data-action="about" aria-label="Об игре">?</button>
     </header>
     <div class="site-main">${content}</div>
-    <footer class="site-footer">${state.screen === "game" ? `<button class="home-bottom" type="button" data-action="home">ГЛАВНАЯ</button>` : `<span>Позволь себе ошибку.</span><span>Игры · без регистрации</span>`}</footer>
+    ${exactLayout ? "" : `<footer class="site-footer">${state.screen === "game" ? `<button class="home-bottom" type="button" data-action="home" aria-label="Главная">${sketchImage("home")}</button>` : `<span>Позволь себе ошибку.</span><span>Игры · без регистрации</span>`}</footer>`}
     <dialog class="about-dialog" id="about-dialog" aria-labelledby="about-title">
       <button class="text-button" type="button" data-action="close-about">Закрыть ×</button>
       <h2 id="about-title">Играем наоборот.</h2>
@@ -91,49 +72,29 @@ function shell(content) {
 }
 
 function landing() {
-  return `<main class="landing">
-    <section class="hero" aria-labelledby="page-title">
-      <div class="hero-copy">
-        <h1 id="page-title" tabindex="-1"><span class="hero-phrase"><span class="phrase-top ink-enter">СОВЕРШИТЬ</span><span class="phrase-bottom">ошибку</span></span></h1>
-        <span class="hero-arrow" aria-hidden="true">↘</span>
-      </div>
-      <div class="hero-actions"><button class="big-button" type="button" data-action="start" aria-label="Начать игры"><span>СДЕЛАТЬ<br>ХРЕНЬ!</span><span class="arrow" aria-hidden="true">↗</span></button></div>
-      <div class="hero-art" aria-hidden="true"><img class="hero-mascot" src="./assets/handdrawn-icon.png" alt=""></div>
-    </section>
-    <section class="game-list" aria-label="Игры">
-      <p><b>01</b> Не та фигура.</p><p><b>02</b> Тетрис наоборот.</p><p><b>03</b> Врежься нарочно.</p>
-      <p><b>04</b> Неправильный подарок.</p><p><b>05</b> Нелепое блюдо.</p><p><b>06</b> Кривая парковка.</p><p><b>07</b> Птичка наоборот.</p>
-    </section>
+  return `<main class="sketch-canvas landing-sketch" aria-labelledby="page-title">
+    <img class="landing-layer" src="./assets/landing-sketch/headline-mark.svg" alt="">
+    <h1 id="page-title" class="landing-title" tabindex="-1" data-original="true">
+      <span class="sr-only">Совершить ошибку</span>
+      <img class="landing-layer landing-lettering" src="./assets/landing-sketch/headline-letters.svg" alt="">
+      <span class="landing-phrase" aria-hidden="true"><span class="phrase-top">СОВЕРШИТЬ</span><span class="phrase-bottom">ошибку</span></span>
+    </h1>
+    <div class="landing-start-art" aria-hidden="true">
+      <img class="landing-layer" src="./assets/landing-sketch/button-shape.svg" alt="">
+      <img class="landing-layer" src="./assets/landing-sketch/button-label.svg" alt="">
+    </div>
+    <button class="sketch-hit landing-start" type="button" data-action="start" aria-label="Сделать хрень! Начать игры"></button>
+    <img class="landing-layer landing-mascot" src="./assets/landing-sketch/mascot.svg" alt="">
   </main>`;
 }
 
 function gameHeader(number, backAction = "home") {
-  if (state.screen === "game") return `<div class="flow-top"><button class="skip-game" type="button" data-action="skip-game">ДРУГАЯ ИГРА</button></div>`;
-  return `<div class="flow-top"><button class="text-button back-odd" type="button" data-action="${backAction}">← Назад</button><span class="arcade-label">ERROR 00${number} / 07</span></div>`;
+  if (state.screen === "game") return `<div class="flow-top"><button class="skip-game" type="button" data-action="skip-game" aria-label="Другая игра">${sketchImage("next-game")}</button></div>`;
+  return `<div class="flow-top"><button class="text-button back-odd" type="button" data-action="${backAction}">← Назад</button><span class="arcade-label">ERROR ${String(number).padStart(3, "0")} / ${String(GAME_COUNT).padStart(2, "0")}</span></div>`;
 }
 
 function motivation(message) {
   return `<p class="game-feedback" role="status">${message}</p>`;
-}
-
-function wrongAnswerGame() {
-  const question = quiz[state.quizIndex];
-  const selection = state.quizSelection;
-  const result = selection === null ? null : question.options[selection];
-  const feedback = !result ? "Выбирай смело. Даже подходящая фигура здесь не провал." :
-    result.points === 3 ? "Максимально мимо. +3 очка. Так держать." :
-    result.points === 2 ? "Далеко от ответа. +2 очка." :
-    result.points === 1 ? "Немного ошибся. +1 очко." :
-    "Фигура подошла. Ничего страшного — можно ещё раз.";
-  return `<main class="game-page quiz-page">${gameHeader(1)}
-    <div class="game-layout">
-      <div class="game-copy"><p class="eyebrow">Игра 1 / самая неправильная</p><h1 id="page-title" tabindex="-1">Фигура <em>не та.</em></h1><p>Выбери фигуру, которая хуже всего подходит к проёму. Чем сильнее несовпадение — тем больше очков.</p><p class="game-progress">Проём ${state.quizIndex + 1} из ${quiz.length} · ${state.quizScore} очков</p></div>
-      <div class="game-board quiz-board"><div class="quiz-question"><span>НАЙДИ ХУДШЕЕ СОВПАДЕНИЕ</span><strong>${question.prompt}</strong><svg class="gate-shape" viewBox="0 0 100 100" aria-hidden="true"><path d="${question.gate}"/></svg></div>
-        <div class="game-options" aria-label="Варианты ответа">${question.options.map((option, index) => `<button class="game-option ${selection === index ? "selected" : ""}" type="button" data-action="quiz-choice" data-value="${index}" ${result ? "disabled" : ""}><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${option.path}"/></svg><span>${option.label}</span></button>`).join("")}</div>
-        <div class="game-controls">${motivation(feedback)}${result ? `<button class="primary-button" type="button" data-action="quiz-next">${state.quizIndex === quiz.length - 1 ? "К результату" : "Дальше"} ↗</button>` : ""}</div>
-      </div>
-    </div>
-  </main>`;
 }
 
 function reverseTetris() {
@@ -179,14 +140,6 @@ function dishGame() {
   </main>`;
 }
 
-function parkingGame() {
-  return `<main class="game-page parking-page">${gameHeader(6, "previous-result")}
-    <div class="game-layout"><div class="game-copy"><p class="eyebrow">Игра 6 / игрушечная парковка</p><h1 id="page-title" tabindex="-1">Поставь <em>криво.</em></h1><p>Передвигай и поворачивай машинку. Цель — оставить её вне ровной разметки. Только на экране.</p><p class="game-progress">Ходов: ${state.parkingMoves}</p>${motivation(state.feedback || "Разметка здесь нарисована, а машина игрушечная.")}</div>
-      <div class="parking-wrap"><div class="parking-board" role="img" aria-label="Игрушечная машина у парковочного места, положение ${state.parkingX} процентов, поворот ${state.parkingAngle} градусов"><span class="parking-bay">МЕСТО</span><span class="parking-car" style="left:${state.parkingX}%;transform:translate(-50%, -50%) rotate(${state.parkingAngle}deg)" aria-hidden="true">▰</span></div>
-        <div class="parking-controls"><button class="secondary-button" type="button" data-action="park-left">← Влево</button><button class="secondary-button" type="button" data-action="park-rotate">↻ Повернуть</button><button class="secondary-button" type="button" data-action="park-right">Вправо →</button></div><button class="primary-button game-finish" type="button" data-action="finish-game">Оставить как есть ↗</button></div></div>
-  </main>`;
-}
-
 function flappyGame() {
   const center = flappyGaps[state.flappyWave] ?? 50;
   const top = center - 15;
@@ -199,18 +152,21 @@ function flappyGame() {
 }
 
 function game() {
-  return [wrongAnswerGame, reverseTetris, runnerGame, giftGame, dishGame, parkingGame, flappyGame][state.round]();
+  return [shapeGame, reverseTetris, runnerGame, giftGame, dishGame, sketchParkingGame, flappyGame, mosaicGame, forbiddenGame, numberGame][state.round]();
 }
 
 function result() {
   const copy = [
-    { title: "Фигуры не встали.", line: `Ты набрал ${state.quizScore} из 9 очков за неподходящие фигуры. Можно попробовать ещё дальше от нужной формы.`, note: "Первую ошибку уже можно зачесть." },
+    { title: "Фигурки мимо", line: `Три фигуры, три промаха и ${state.shapeScore} из 9 очков.`, note: "Первую ошибку уже можно зачесть." },
     { title: "Поле испорчено.", line: "Четыре неровных хода — именно то, что требовалось. Не каждый пробел нужно заполнять.", note: "Сделал не по правилам — игра продолжается." },
     { title: "Заезд окончен.", line: `Столкновений: ${state.runnerScore} из 6. Здесь за них дают очки, а не отнимают.`, note: "Ошибаться можно ещё." },
     { title: "Подарок не тот.", line: `Ты набрал ${state.giftChoice === null ? 0 : giftOptions[state.giftChoice].points} из 3 очков за несовпадение с просьбой. Это был только шуточный выбор на экране.`, note: "Промахнулся с идеей? Можно придумать следующую." },
     { title: "Блюдо странное.", line: `Сочетание принесло ${state.dishScore} очков. На экране можно смешать всё, что угодно.`, note: "Нелепая комбинация тоже может рассмешить." },
-    { title: "Стоит криво.", line: `Игрушечная машина сделала ${state.parkingMoves} ходов. В этой игре ровная разметка не цель.`, note: "На настоящей дороге правила остаются правилами." },
-    { title: "Птичка врезалась.", line: `Касаний трубы: ${state.flappyScore} из 4. Здесь за это дают очки.`, note: "Ещё один полёт — ещё один шанс." }
+    { title: "Стоит криво", line: `Машинка ушла с разметки и набрала ${parkingScore()} из 9 очков.`, note: "Иногда под углом интереснее." },
+    { title: "Полёт окончен", line: `Касаний трубы: ${state.flappyScore} из 4. Здесь за это дают очки.`, note: "Ещё один полёт — ещё один шанс." },
+    { title: "Узор готов", line: "Шесть плиток разбиты. Посмотри, какой узор из них получился.", note: "Убрать лишнее тоже бывает удачным ходом." },
+    { title: "Кнопка нажата", line: "Ты нарушил игровое правило и получил очко.", note: "Нажал — и ничего страшного." },
+    { title: "Ответ мимо", line: `Твой ответ: ${numericAnswers[state.numberChoice]}. Чем дальше от √3487, тем больше очков.`, note: "Иногда приятно промахнуться нарочно." }
   ][state.round];
   return `<main class="game-page result-page">${gameHeader(state.round + 1, "home")}
     <div class="result-layout"><img class="result-art" src="./assets/handdrawn-icon.png" alt="" aria-hidden="true"><div class="result-copy"><p class="eyebrow">Игра ${state.round + 1} из ${GAME_COUNT} · пройдена</p><h1 id="page-title" tabindex="-1">${copy.title}</h1><p>${copy.line}</p><p class="result-note">${copy.note}</p><div class="result-actions"><button class="primary-button" type="button" data-action="next-game">${state.round === GAME_COUNT - 1 ? "Начать круг заново" : "Следующая игра"} ↗</button><button class="secondary-button" type="button" data-action="replay">Повторить игру</button><button class="text-button" type="button" data-action="home">На главную</button></div></div></div>
@@ -218,26 +174,19 @@ function result() {
 }
 
 function fitHeroTitle() {
-  const top = document.querySelector(".phrase-top");
-  const copy = document.querySelector(".hero-copy");
-  if (!top || !copy) return;
-  top.style.fontSize = "100px";
-  const width = top.scrollWidth;
-  const available = copy.clientWidth * .9;
-  top.style.fontSize = `${Math.max(28, Math.min(115, 100 * available / width))}px`;
+  const top = document.querySelector(".landing-phrase .phrase-top");
+  const phrase = top?.parentElement;
+  if (!phrase || phrase.offsetWidth === 0) return;
+  top.style.setProperty("--fit", phrase.clientWidth / top.offsetWidth);
 }
 
 function render(focus = false) {
   const view = state.screen === "landing" ? landing() : state.screen === "game" ? game() : result();
   document.getElementById("app").innerHTML = shell(view);
   save();
-  if (state.screen === "landing") {
-    requestAnimationFrame(fitHeroTitle);
-    window.setTimeout(() => document.querySelector(".phrase-top")?.classList.remove("ink-enter"), 650);
-  }
   if (focus) {
     window.scrollTo({ top: 0, behavior: "instant" });
-    requestAnimationFrame(() => document.getElementById("page-title")?.focus());
+    requestAnimationFrame(() => document.getElementById("page-title")?.focus({ preventScroll: true }));
   }
 }
 
@@ -265,13 +214,16 @@ function resetRound(round) {
   stopFlappy();
   state.round = round;
   state.feedback = "";
-  if (round === 0) { state.quizIndex = 0; state.quizScore = 0; state.quizSelection = null; }
+  if (round === 0) { state.shapeIndex = 0; state.shapeScore = 0; }
   if (round === 1) { state.drops = 0; state.tetrisCells = Array(30).fill(0); }
   if (round === 2) { state.runnerLane = 1; state.runnerWave = 0; state.runnerPhase = 0; state.runnerScore = 0; }
   if (round === 3) state.giftChoice = null;
   if (round === 4) { state.dishPicks = []; state.dishScore = 0; }
   if (round === 5) { state.parkingX = 50; state.parkingAngle = 0; state.parkingMoves = 0; }
   if (round === 6) { state.birdY = 50; state.flappyWave = 0; state.flappyPhase = 0; state.flappyScore = 0; }
+  if (round === 7) state.mosaicTiles = [];
+  if (round === 8) state.forbiddenPressed = false;
+  if (round === 9) state.numberChoice = null;
   move("game");
 }
 
@@ -365,6 +317,12 @@ function flap() {
   save();
 }
 
+function renderSketchAction(focusTarget) {
+  render();
+  const target = document.querySelector(focusTarget) || document.querySelector("[data-action='finish-game']");
+  target?.focus({ preventScroll: true });
+}
+
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-action]");
   if (!button) return;
@@ -373,17 +331,35 @@ document.addEventListener("click", event => {
   if (action === "close-about") { document.getElementById("about-dialog").close(); return; }
   if (action === "home") { move("landing"); return; }
   if (action === "start") { resetRound(0); return; }
-  if (action === "quiz-choice") {
-    if (state.quizSelection !== null) return;
-    state.quizSelection = Number(button.dataset.value);
-    state.quizScore += quiz[state.quizIndex].options[state.quizSelection].points;
-    render();
+  if (action === "shape-place") {
+    const piece = shapePieces[state.shapeIndex];
+    if (!piece) return;
+    const score = piece.points[Number(button.dataset.value)];
+    state.shapeIndex += 1;
+    state.shapeScore += score;
+    state.feedback = score === 3 ? "+3. Совсем мимо!" : `+${score}. Фигурка нашла неожиданное место.`;
+    renderSketchAction("[data-action='shape-place']:enabled");
     return;
   }
-  if (action === "quiz-next") {
-    if (state.quizSelection === null) return;
-    if (state.quizIndex === quiz.length - 1) move("result");
-    else { state.quizIndex += 1; state.quizSelection = null; render(true); }
+  if (action === "break-tile") {
+    const tile = Number(button.dataset.value);
+    if (state.mosaicTiles.length >= 6 || state.mosaicTiles.includes(tile)) return;
+    state.mosaicTiles.push(tile);
+    state.feedback = `${state.mosaicTiles.length} из 6. Узор меняется.`;
+    renderSketchAction("[data-action='break-tile']:enabled");
+    return;
+  }
+  if (action === "press-forbidden" && !state.forbiddenPressed) {
+    state.forbiddenPressed = true;
+    state.feedback = "Нажал — и ничего страшного.";
+    renderSketchAction("[data-action='finish-game']");
+    return;
+  }
+  if (action === "answer-number" && state.numberChoice === null) {
+    state.numberChoice = Number(button.dataset.value);
+    const score = numericPoints[state.numberChoice];
+    state.feedback = score === 4 ? "+4. Самый дальний промах!" : `+${score}. Точного ответа среди вариантов нет.`;
+    renderSketchAction("[data-action='finish-game']");
     return;
   }
   if (action === "drop-block") {
@@ -423,8 +399,8 @@ document.addEventListener("click", event => {
     if (action === "park-rotate") state.parkingAngle = (state.parkingAngle + 25) % 180;
     else state.parkingX = Math.max(18, Math.min(82, state.parkingX + (action === "park-left" ? -12 : 12)));
     state.parkingMoves += 1;
-    state.feedback = "Машинка стоит всё менее ровно. Это только игра.";
-    render();
+    state.feedback = parkingScore() ? "Машинка стоит под углом. Получилось!" : "Сдвинь и поверни машинку.";
+    renderSketchAction(`[data-action='${action}']`);
     return;
   }
   if (action === "flappy-start") { startFlappy(); return; }
@@ -436,13 +412,36 @@ document.addEventListener("click", event => {
 });
 
 document.addEventListener("pointerdown", event => {
+  const handle = event.target.closest("[data-shape-drag]");
+  if (handle && event.isPrimary && event.button === 0) {
+    shapeDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, figure: document.querySelector(".shape-figure") };
+    handle.setPointerCapture(event.pointerId);
+  }
   if (event.target.closest("[data-runner-board]")) pointerStartX = event.clientX;
 });
+document.addEventListener("pointermove", event => {
+  if (shapeDrag?.id !== event.pointerId) return;
+  shapeDrag.figure.style.transform = `translate(${event.clientX - shapeDrag.x}px, ${event.clientY - shapeDrag.y}px)`;
+});
 document.addEventListener("pointerup", event => {
+  if (shapeDrag?.id === event.pointerId) {
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-action='shape-place']");
+    shapeDrag.figure.style.transform = "";
+    shapeDrag = null;
+    target?.click();
+    return;
+  }
   if (pointerStartX === null || state.screen !== "game" || state.round !== 2) return;
   const delta = event.clientX - pointerStartX;
   pointerStartX = null;
   if (Math.abs(delta) > 25) shiftRunner(delta > 0 ? 1 : -1);
+});
+document.addEventListener("pointercancel", event => {
+  if (shapeDrag?.id === event.pointerId) {
+    shapeDrag.figure.style.transform = "";
+    shapeDrag = null;
+  }
+  pointerStartX = null;
 });
 document.addEventListener("pointerdown", event => {
   if (event.target.closest(".flappy-board")) flap();
@@ -469,13 +468,11 @@ window.setInterval(() => {
   const top = document.querySelector(".phrase-top");
   const bottom = document.querySelector(".phrase-bottom");
   if (!top || !bottom) return;
+  document.querySelector(".landing-title").dataset.original = String(phraseIndex === 0);
   top.textContent = first;
   bottom.textContent = second;
   fitHeroTitle();
-  top.classList.remove("ink-enter");
-  void top.offsetWidth;
-  top.classList.add("ink-enter");
-  window.setTimeout(() => top.classList.remove("ink-enter"), 650);
+  top.parentElement.animate([{ clipPath: "inset(-10% 100% -12% -3%)" }, { clipPath: "inset(-10% -3% -12% -3%)" }], { duration: 420, easing: "steps(15, end)" });
 }, 2900);
 
 render();
