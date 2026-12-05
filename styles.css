@@ -512,3 +512,46 @@ h1[tabindex="-1"]:focus { outline: none; }
   .game-board, .tetris-wrap, .runner-wrap, .dish-wrap, .parking-wrap, .flappy-wrap { min-height: 410px; }
   .gift-option strong { font-size: 21px; }
 }
+
+/* Композиция игровых экранов по присланным эскизам. */
+.playing-shell .site-header { display: none; }
+.playing-shell .site-main { width: min(100% - 28px, 1240px); }
+.playing-shell .site-footer { min-height: 64px; border: 0; justify-content: flex-start; }
+.home-bottom { padding: 8px 0; border: 0; background: none; color: var(--ink); font-family: "Emotical", var(--hand); font-size: 28px; cursor: pointer; }
+.playing-shell .game-page { position: relative; padding-top: 20px; }
+.playing-shell .game-page .flow-top { position: absolute; top: 20px; right: 0; z-index: 3; width: 43%; display: flex; justify-content: flex-start; margin: 0; }
+.skip-game { padding: 0; border: 0; background: none; color: var(--ink); font-family: "Emotical", var(--hand); font-size: clamp(24px, 3.5vw, 39px); line-height: 1.1; text-align: left; cursor: pointer; }
+.playing-shell .game-layout { display: block; }
+.playing-shell .game-copy { display: grid; grid-template-columns: 55% 45%; grid-template-rows: auto auto auto; min-height: 205px; padding: 0 0 12px; align-items: start; }
+.playing-shell .game-copy .eyebrow { display: none; }
+.playing-shell .game-copy h1 { grid-column: 1; grid-row: 1 / 4; width: 94%; margin: 12px 0 0; color: var(--ink); font-family: "Emotical", var(--hand); font-size: clamp(41px, 5vw, 72px); font-weight: 400; line-height: 1.08; letter-spacing: 0; transform: none; overflow-wrap: anywhere; }
+.playing-shell .game-copy h1 em { color: var(--ink); }
+.playing-shell .game-copy > p:not(.eyebrow):not(.game-progress):not(.game-feedback) { grid-column: 2; grid-row: 2; margin: 56px 0 0; color: var(--ink); font-family: var(--body); font-size: clamp(14px, 1.6vw, 19px); font-weight: 700; line-height: 1.45; text-transform: uppercase; }
+.playing-shell .game-copy .game-progress { grid-column: 2; grid-row: 3; margin: 8px 0 0 !important; color: var(--red-dark); font-size: 12px !important; }
+.playing-shell .game-copy .game-feedback { grid-column: 1 / 3; grid-row: 4; width: fit-content; margin: 8px 0 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px !important; }
+.playing-shell .game-board { border: 3px solid var(--ink); border-radius: 12px 19px 11px 15px; background: transparent; box-shadow: none; }
+.playing-shell .quiz-question > span { color: var(--ink); font-family: "Emotical", var(--hand); font-size: 21px; }
+.playing-shell .quiz-question strong { font-family: "Intel One Mono", monospace; font-size: clamp(15px, 1.8vw, 22px); }
+.playing-shell .game-option { border: 3px solid var(--ink); border-radius: 11% 18% 9% 15% / 15% 11% 18% 10%; background: #e6f0b5; box-shadow: none; }
+.playing-shell .game-option:nth-child(2) { border-radius: 19% 10% 18% 8% / 12% 18% 9% 17%; }
+.playing-shell .game-option:nth-child(3) { border-radius: 9% 17% 12% 19% / 19% 10% 17% 11%; }
+.playing-shell .game-option:nth-child(4) { border-radius: 17% 11% 19% 12% / 8% 19% 11% 16%; background: #e6f0b5; }
+.playing-shell .game-option.selected { background: var(--lime); }
+.playing-shell .game-option span { color: var(--ink); font-family: var(--body); font-size: 13px; font-weight: 700; text-transform: uppercase; }
+.playing-shell .tetris-grid, .playing-shell .runner-board, .playing-shell .parking-board, .playing-shell .flappy-board { box-shadow: none; }
+.playing-shell .gift-board { background: transparent; }
+.playing-shell .gift-option { border: 3px solid var(--ink); border-radius: 11% 15% 9% 16% / 14% 10% 18% 9%; background: #e6f0b5; }
+.playing-shell .gift-option.selected { background: var(--lime); }
+.playing-shell .dish-plate { background: transparent; }
+
+@media (max-width: 850px) {
+  .playing-shell .game-page { padding-top: 18px; }
+  .playing-shell .game-page .flow-top { top: 20px; width: 45%; }
+  .playing-shell .game-copy { min-height: 220px; }
+  .playing-shell .game-copy h1 { font-size: clamp(37px, 9.5vw, 58px); margin-top: 4px; }
+  .playing-shell .game-copy > p:not(.eyebrow):not(.game-progress):not(.game-feedback) { margin-top: 68px; font-size: clamp(12px, 3.25vw, 16px); line-height: 1.4; }
+  .playing-shell .game-copy .game-progress { margin: 5px 0 0 !important; font-size: 10px !important; }
+  .playing-shell .quiz-question > span { font-size: 17px; }
+  .playing-shell .game-board { min-height: 67dvh; }
+  .playing-shell .game-option span { font-size: 11px; }
+}

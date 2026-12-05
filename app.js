@@ -74,13 +74,13 @@ function save() {
 }
 
 function shell(content) {
-  return `<div class="site-shell ${state.screen === "landing" ? "home-shell" : ""}">
+  return `<div class="site-shell ${state.screen === "landing" ? "home-shell" : state.screen === "game" ? "playing-shell" : ""}">
     <header class="site-header">
       <button class="brand" type="button" data-action="home" aria-label="Погрешность, на главную">Погрешность.</button>
       <button class="top-link" type="button" data-action="about" aria-label="Об игре">?</button>
     </header>
     <div class="site-main">${content}</div>
-    <footer class="site-footer"><span>Позволь себе ошибку.</span><span>Игры · без регистрации</span></footer>
+    <footer class="site-footer">${state.screen === "game" ? `<button class="home-bottom" type="button" data-action="home">ГЛАВНАЯ</button>` : `<span>Позволь себе ошибку.</span><span>Игры · без регистрации</span>`}</footer>
     <dialog class="about-dialog" id="about-dialog" aria-labelledby="about-title">
       <button class="text-button" type="button" data-action="close-about">Закрыть ×</button>
       <h2 id="about-title">Играем наоборот.</h2>
@@ -108,6 +108,7 @@ function landing() {
 }
 
 function gameHeader(number, backAction = "home") {
+  if (state.screen === "game") return `<div class="flow-top"><button class="skip-game" type="button" data-action="skip-game">ДРУГАЯ ИГРА</button></div>`;
   return `<div class="flow-top"><button class="text-button back-odd" type="button" data-action="${backAction}">← Назад</button><span class="arcade-label">ERROR 00${number} / 07</span></div>`;
 }
 
@@ -430,6 +431,7 @@ document.addEventListener("click", event => {
   if (action === "flap") { flap(); return; }
   if (action === "previous-result") { stopRunner(); stopFlappy(); state.round -= 1; move("result"); return; }
   if (action === "next-game") { resetRound((state.round + 1) % GAME_COUNT); return; }
+  if (action === "skip-game") { resetRound((state.round + 1) % GAME_COUNT); return; }
   if (action === "replay") { resetRound(state.round); }
 });
 
