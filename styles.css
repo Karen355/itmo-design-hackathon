@@ -185,7 +185,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 }
 @media (max-width: 390px) {
   .site-header, .site-main, .site-footer { width: calc(100% - 28px); }
-  .hero h1 { font-size: 72px; }
+  .hero h1 { font-size: clamp(58px, 16vw, 72px); }
   .big-button { font-size: 29px; width: 100%; }
   .flow-top { align-items: flex-start; }
   .progress-wrap { flex-direction: column; align-items: end; }
