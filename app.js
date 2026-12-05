@@ -1,9 +1,20 @@
-const STORAGE_KEY = "pogreshnost-demo-v1";
+const STORAGE_KEY = "pogreshnost-demo-v2";
 
 const freshState = () => ({
   screen: "landing",
   step: 0,
-  answers: ["", "", "", ""],
+  answers: ["", ""],
+  halfUsed: false,
+  gameChoice: null,
+  gameRound: 0,
+  tetrisCells: Array(30).fill(0),
+  drops: 0,
+  runnerLane: 1,
+  runnerWave: 0,
+  runnerPhase: 0,
+  runnerScore: 0,
+  runnerRunning: false,
+  lastFeedback: "",
   risk: "",
   boundaries: "",
   taskIndex: 0,
@@ -18,8 +29,8 @@ const freshState = () => ({
 function restoreState() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
-    if (saved && Array.isArray(saved.answers) && saved.answers.length === 4) {
-      return { ...freshState(), ...saved, validation: "" };
+    if (saved && Array.isArray(saved.answers) && saved.answers.length === 2) {
+      return { ...freshState(), ...saved, runnerRunning: false, validation: "" };
     }
   } catch (_) { /* Session storage may be unavailable. */ }
   return freshState();
@@ -147,9 +158,9 @@ function doneMark() {
 }
 
 function shell(content) {
-  return `<div class="site-shell">
+  return `<div class="site-shell ${state.screen === "landing" ? "home-shell" : ""}">
     <header class="site-header">
-      <button class="brand" type="button" data-action="home" aria-label="Погрешность, на главную"><span class="brand-mark">×</span><span>погрешность.</span></button>
+      <button class="brand" type="button" data-action="home" aria-label="Погрешность, на главную"><span class="brand-mark"><img src="./assets/handdrawn-icon.png" alt=""></span><span>погрешность.</span></button>
       <button class="top-link" type="button" data-action="about">Что это такое? ↗</button>
     </header>
     <div class="site-main">${content}</div>
@@ -157,7 +168,7 @@ function shell(content) {
     <dialog class="about-dialog" id="about-dialog" aria-labelledby="about-title">
       <button class="text-button" type="button" data-action="close-about">Закрыть ×</button>
       <h2 id="about-title">Можно не идеально.</h2>
-      <p>Пять коротких вопросов помогут заметить привычное правило, из-за которого трудно начать. Затем ты попробуешь превратить небольшую ошибку в новую идею и, если захочешь, сделаешь похожий шаг в личном черновике.</p>
+      <p>Сначала короткая игра, в которой нельзя выбрать идеально. Затем два вопроса о твоём деле и выбор границ. После этого ты попробуешь превратить небольшую ошибку в новую идею и, если захочешь, сделаешь похожий шаг в личном черновике.</p>
       <p>Это экспериментальный прототип, а не психологическая помощь. Ответы остаются только в этой вкладке и не отправляются на сервер.</p>
     </dialog>
   </div>`;
@@ -167,25 +178,111 @@ function landing() {
   return `<main class="landing">
     <section class="hero" aria-labelledby="landing-title">
       <div class="hero-copy">
-        <p class="eyebrow">Позволь себе ошибку / мастерская № 001</p>
-        <span class="strike-note"><s>сделать идеально</s></span>
-        <h1 id="landing-title" tabindex="-1"><span>Здесь можно</span><span class="heading-accent">ошибиться.</span></h1>
-        <p class="hero-lead"><strong>Креатив начинается с ошибки.</strong> Найди своё «надо», слегка нарушь его и посмотри, что может получиться.</p>
+        <p class="eyebrow">Позволь себе ошибку</p>
+        <h1 id="landing-title" tabindex="-1"><span class="hero-phrase typing"><span class="phrase-top">СОВЕРШИТЬ</span><span class="phrase-bottom">ошибку</span></span></h1>
+        <span class="hero-arrow" aria-hidden="true">↘</span>
       </div>
-      <div class="hero-art" aria-hidden="true"><span class="hero-stamp">здесь ошибка ↓</span>${sceneFigure()}</div>
-      <div class="hero-actions"><button class="big-button" type="button" data-action="start">Совершить ошибку <span class="arrow" aria-hidden="true">↗</span></button><p class="microcopy">Около 5 минут<br>Можно начать без регистрации</p></div>
+      <div class="hero-actions"><button class="big-button" type="button" data-action="start" aria-label="Начать игру"><span>СДЕЛАТЬ<br>ХРЕНЬ!</span><span class="arrow" aria-hidden="true">↗</span></button></div>
+      <div class="hero-art" aria-hidden="true"><img class="hero-mascot" src="./assets/handdrawn-icon.png" alt=""></div>
     </section>
     <section class="intro-strip" aria-label="Как это работает">
-      <div class="intro-step"><span class="intro-num">01.</span><div><strong>Назови своё правило</strong><p>Что обычно мешает начать по-другому?</p></div></div>
-      <div class="intro-step"><span class="intro-num">02.</span><div><strong>Испорти форму</strong><p>Небольшая ошибка станет началом новой идеи.</p></div></div>
-      <div class="intro-step"><span class="intro-num">03.</span><div><strong>Попробуй в жизни</strong><p>Только в личном черновике и в своём темпе.</p></div></div>
+      <div class="intro-step"><span class="intro-num">01.</span><div><strong>Ошибись в игре</strong><p>Первая ошибка ничего не испортит.</p></div></div>
+      <div class="intro-step"><span class="intro-num">02.</span><div><strong>Расскажи о своём деле</strong><p>Всего два коротких вопроса.</p></div></div>
+      <div class="intro-step"><span class="intro-num">03.</span><div><strong>Попробуй иначе</strong><p>В личном черновике и в своём темпе.</p></div></div>
     </section>
   </main>`;
 }
 
+const cupShapes = [
+  "M17 29Q49 21 81 30L72 84Q49 91 25 83Z",
+  "M22 22Q50 29 78 21L83 82Q51 88 17 81Z",
+  "M18 29L82 26L66 82Q49 88 31 82Z",
+  "M20 23Q50 18 80 27L76 85Q50 91 23 82Z"
+];
+const starPath = "M50 8 60 36 90 34 68 53 77 82 50 66 23 83 32 53 10 34 40 36Z";
+
+function game() {
+  if (state.gameRound === 1) return reverseTetris();
+  if (state.gameRound === 2) return runnerGame();
+  const visible = state.halfUsed ? [0, 2] : [0, 1, 2, 3];
+  return `<main class="game-page">
+    <div class="flow-top"><button class="text-button back-odd" type="button" data-action="home">← Назад</button><span class="subtle-text">игра № 001 / без баллов</span></div>
+    <div class="game-layout">
+      <div class="game-copy"><p class="eyebrow">Первое задание</p><h1 id="page-title" tabindex="-1">Куда войдёт <em>звезда?</em></h1><p>Все ёмкости выглядят подходящими. Выбери одну. Если сомневаешься, забери подсказку 50/50.</p><div class="loose-star" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="${starPath}" fill="#c7df82" stroke="#242321" stroke-width="5" stroke-linejoin="round"/></svg><span>вот эту ↗</span></div><span class="game-side-note">кажется, всё сходится…</span></div>
+      <div class="game-board"><div class="game-options" aria-label="Варианты ответа">${visible.map(index => `<button class="game-option game-option-${index}" type="button" data-action="game-choice" data-value="${index}" aria-label="Ёмкость ${["А", "Б", "В", "Г"][index]}"><span class="game-letter">${["А", "Б", "В", "Г"][index]}</span><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${cupShapes[index]}" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button>`).join("")}</div>
+        <div class="game-controls"><button class="secondary-button half-button ${state.halfUsed ? "spent" : ""}" type="button" data-action="half" ${state.halfUsed ? "disabled" : ""}>50/50 <span aria-hidden="true">✂</span></button><span class="subtle-text" aria-live="polite">${state.halfUsed ? "Половина вариантов исчезла. Осталось выбрать." : "Подсказка уберёт два варианта."}</span></div>
+      </div>
+    </div>
+  </main>`;
+}
+
+function gameResult() {
+  const second = state.gameRound === 1;
+  const third = state.gameRound === 2;
+  return `<main class="game-page result-page"><div class="flow-top"><button class="text-button back-odd" type="button" data-action="to-game">← К игре</button><span class="subtle-text">игра № 00${state.gameRound + 1} / пройдена</span></div>
+    <div class="result-layout"><div class="result-art" aria-hidden="true"><img src="./assets/handdrawn-icon.png" alt=""></div><div class="result-copy"><p class="eyebrow">Ошибка 00${state.gameRound + 1} / случилась</p><h1 id="page-title" tabindex="-1">${third ? "Заезд окончен." : second ? "Поле испорчено." : "Поздравляю."}<br><span>${third ? "Можно ещё." : second ? "Так и надо." : "Первая ошибка."}</span></h1><p>${third ? `Столкновений: ${state.runnerScore} из 6. Здесь за них дают очки, а не отнимают.` : second ? "Здесь цель была не собрать ровные линии, а оставить пробелы. Поле стало неровным — это и была задача." : "Звезда не помещалась ни в одну ёмкость. Ты выбрал одну — и на этом экране ничего страшного не случилось."}</p><p class="result-scribble">можно продолжать ↗</p><div class="panel-actions">${third ? `<button class="primary-button red" type="button" data-action="replay-runner">Ещё заезд ↗</button>` : `<button class="primary-button red" type="button" data-action="next-game">Сыграть ещё ↗</button>`}<button class="secondary-button" type="button" data-action="continue-flow">Продолжить про себя</button><button class="text-button" type="button" data-action="home">На сегодня хватит</button></div></div></div>
+  </main>`;
+}
+
+function reverseTetris() {
+  const cells = state.tetrisCells || Array(30).fill(0);
+  return `<main class="game-page reverse-page"><div class="flow-top"><button class="text-button back-odd" type="button" data-action="to-first-result">← К первой игре</button><span class="subtle-text">игра № 002 / наоборот</span></div>
+    <div class="game-layout"><div class="game-copy"><p class="eyebrow">Второе задание</p><h1 id="page-title" tabindex="-1">Испорти <em>тетрис.</em></h1><p>Бросай кусочки в любые столбцы. Цель — оставить как можно больше дыр, а не собрать ровную линию.</p><span class="game-side-note">запороть поле — это победа</span><p class="game-feedback" role="status">${esc(state.lastFeedback || "Каждый неровный ход засчитывается.")}</p><div class="panel-actions">${state.drops >= 4 ? `<button class="primary-button red" type="button" data-action="finish-game">Поле испорчено ↗</button>` : `<span class="subtle-text">Брошено: ${state.drops} из 4</span>`}</div></div>
+    <div class="tetris-wrap"><div class="drop-controls" aria-label="Выбери столбец для падения">${[0,1,2,3,4].map(col => `<button class="drop-button" type="button" data-action="drop-block" data-value="${col}" ${state.drops >= 4 ? "disabled" : ""} aria-label="Бросить кусочек в столбец ${col + 1}">↓</button>`).join("")}</div><div class="tetris-grid" role="img" aria-label="Неровно заполненное поле; брошено ${state.drops} из 4 кусочков">${cells.map((value, index) => `<span class="tetris-cell ${value ? `filled filled-${value % 4}` : ""} ${value && index >= 0 ? "landed" : ""}"></span>`).join("")}</div><p class="canvas-note">Нажми стрелку над любым столбцом.</p></div></div>
+  </main>`;
+}
+
+const runnerObstacles = [0, 2, 1, 0, 2, 1];
+let runnerTimer = null;
+let runnerPointerX = null;
+
+function stopRunner() {
+  if (runnerTimer) { clearInterval(runnerTimer); runnerTimer = null; }
+}
+
+function startRunner() {
+  if (runnerTimer) return;
+  state.runnerRunning = true;
+  runnerTimer = window.setInterval(() => {
+    if (state.screen !== "game" || state.gameRound !== 2) { stopRunner(); return; }
+    state.runnerPhase += 1;
+    if (state.runnerPhase >= 4) {
+      if (state.runnerLane === runnerObstacles[state.runnerWave]) {
+        state.runnerScore += 1;
+        state.lastFeedback = "Столкновение! Тут за него дают очко.";
+      } else {
+        state.lastFeedback = "Не попал — ничего страшного. Следующее препятствие уже идёт.";
+      }
+      state.runnerWave += 1;
+      state.runnerPhase = 0;
+      if (state.runnerWave >= runnerObstacles.length) {
+        state.runnerRunning = false;
+        stopRunner();
+        move("game-result");
+        return;
+      }
+    }
+    render();
+  }, 620);
+}
+
+function shiftRunner(direction) {
+  if (!state.runnerRunning) return;
+  state.runnerLane = Math.max(0, Math.min(2, state.runnerLane + direction));
+  render();
+}
+
+function runnerGame() {
+  const obstacle = runnerObstacles[state.runnerWave] ?? 1;
+  return `<main class="game-page runner-page"><div class="flow-top"><button class="text-button back-odd" type="button" data-action="to-previous-result">← К прошлой игре</button><span class="subtle-text">игра № 003 / наоборот</span></div>
+    <div class="game-layout"><div class="game-copy"><p class="eyebrow">Третье задание</p><h1 id="page-title" tabindex="-1">Врежься <em>нарочно.</em></h1><p>Три дорожки. Двигайся пальцем влево и вправо или нажимай стрелки. Здесь очки дают за столкновения.</p><span class="game-side-note">не обходи. попадай. ↗</span><p class="runner-score" aria-live="polite">Столкновений: <strong>${state.runnerScore}</strong> / 6</p><p class="game-feedback" role="status">${esc(state.lastFeedback || "Здесь ошибка — это удачный ход.")}</p>${state.runnerRunning ? `<div class="runner-controls"><button class="secondary-button" type="button" data-action="runner-left" aria-label="Перейти на дорожку слева">← Влево</button><button class="secondary-button" type="button" data-action="runner-right" aria-label="Перейти на дорожку справа">Вправо →</button></div>` : `<button class="primary-button red" type="button" data-action="runner-start">Начать заезд ↗</button>`}</div>
+    <div class="runner-board" data-runner-board role="img" aria-label="Три дорожки. Игрок на дорожке ${state.runnerLane + 1}, препятствие на дорожке ${obstacle + 1}."><div class="runner-lanes"><i></i><i></i></div>${state.runnerRunning ? `<span class="runner-obstacle" style="left:${(obstacle + .5) * 33.333}%;top:${8 + state.runnerPhase * 24}%" aria-hidden="true">×</span>` : ""}<span class="runner-player" style="left:${(state.runnerLane + .5) * 33.333}%" aria-hidden="true">●</span><span class="runner-track-note">цель: столкнуться</span></div></div>
+  </main>`;
+}
+
 function flowFrame(inner, progress = 0, backLabel = "На главную", backAction = "home") {
-  return `<main class="flow-page">
-    <div class="flow-top"><button class="text-button" type="button" data-action="${backAction}">← ${backLabel}</button>${progress ? `<div class="progress-wrap" aria-label="Вопрос ${progress} из 5"><span>${progress} / 5</span><span class="progress-line" aria-hidden="true"><span class="progress-fill" style="display:block;width:${progress * 20}%"></span></span></div>` : `<span class="subtle-text">личная проба / без оценок</span>`}</div>
+  return `<main class="flow-page tilt-${state.step % 3}">
+    <div class="flow-top"><button class="text-button back-odd" type="button" data-action="${backAction}">← ${backLabel}</button>${progress ? `<div class="progress-wrap" aria-label="Вопрос ${progress} из 3"><span>${progress} / 3</span><span class="progress-line" aria-hidden="true"><span class="progress-fill" style="display:block;width:${progress * 33.333}%"></span></span></div>` : `<span class="subtle-text">личная проба / без оценок</span>`}</div>
     <div class="flow-grid"><aside class="flow-aside"><p class="side-label">Проводник</p>${asideDoodle()}<p class="aside-note">Не нужно отвечать «правильно».</p></aside><section class="question-panel">${inner}</section></div>
   </main>`;
 }
@@ -215,9 +312,24 @@ function questionData() {
   ];
 }
 
+function quickQuestionData() {
+  const concerns = {
+    drawing: ["Я рисую неправильно", "Боюсь испортить первый лист", "Всё время переделываю"],
+    writing: ["Я напишу плохо", "Не могу оставить первую фразу", "Всё время исправляю"],
+    music: ["Боюсь сыграть не так", "Не решаюсь начать мелодию", "Сбиваюсь и останавливаюсь"],
+    cooking: ["Мне не нравится, как выглядит блюдо", "Боюсь попробовать свою подачу", "Переделываю оформление"],
+    project: ["Первая версия получится плохой", "Не могу начать без плана", "Переделываю один экран"],
+    general: ["Боюсь сделать неправильно", "Долго не могу начать", "Переделываю снова и снова"]
+  };
+  return [
+    { title: "Где будем ошибаться?", intro: "Выбери тему или напиши свою. Больше пока ничего не нужно.", label: "Твоя тема", placeholder: "Например: рисование, музыка, личный проект", examples: ["Рисование", "Текст", "Музыка", "Кулинария", "Личный проект", "Повседневное"] },
+    { title: "Что тебя останавливает?", intro: "Одной фразы достаточно. Например: «Я рисую неправильно».", label: "Что не даёт начать", placeholder: "Я рисую неправильно…", examples: concerns[domain()] }
+  ];
+}
+
 function question() {
-  const q = questionData()[state.step];
-  const content = state.step === 4 ? `<h1 id="page-title" tabindex="-1">Какая цена у ошибки?</h1>
+  const q = quickQuestionData()[state.step];
+  const content = state.step === 2 ? `<h1 id="page-title" tabindex="-1">Это только для тебя?</h1>
     <p class="panel-intro">Отметь, кого или чего коснётся результат. Для первой пробы подойдёт только личный черновик.</p>
     <form id="flow-form" novalidate>
       <fieldset class="field-group"><legend>Границы пробы</legend><div class="radio-stack">
@@ -234,36 +346,35 @@ function question() {
       <label class="field-label" for="answer">${q.label}</label>
       <textarea class="answer-field" id="answer" maxlength="180" placeholder="${q.placeholder}">${esc(state.answers[state.step])}</textarea>
       <span class="field-hint">Не указывай имена, контакты и личные данные.</span>
-      <div class="examples" aria-label="Примеры ответа">${q.examples.map(example => `<button class="example-button" type="button" data-action="example" data-value="${esc(example)}">${esc(example)}</button>`).join("")}</div>
+      <div class="examples" aria-label="Примеры ответа">${q.examples.map((example, index) => `<button class="example-button ${index === (state.step === 0 ? q.examples.length - 1 : 1) ? "fallen" : ""}" type="button" data-action="example" data-value="${esc(example)}">${esc(example)}</button>`).join("")}</div>
       ${state.validation ? `<p class="error-message" role="alert">${esc(state.validation)}</p>` : ""}
       <div class="panel-actions"><button class="primary-button" type="submit">Дальше ↗</button><span class="subtle-text">Можно ответить своими словами.</span></div>
     </form>`;
-  return flowFrame(content, state.step + 1, state.step ? "Назад" : "На главную", state.step ? "back-step" : "home");
+  return flowFrame(content, state.step + 1, state.step ? "Назад" : "К игре", state.step ? "back-step" : "to-result");
 }
 
 function summary() {
   const rows = [
-    ["Тема", state.answers[0]], ["Ситуация", state.answers[1]],
-    ["Твоё правило", state.answers[2]], ["Где застреваешь", state.answers[3]],
+    ["Тема", state.answers[0]], ["Что останавливает", state.answers[1]],
     ["Границы", state.risk === "private" ? "Личный черновик" : state.risk === "others" ? "Может затронуть других" : "Пока неясны"]
   ];
   const blocked = isHighStakes();
-  const content = `<p class="eyebrow">Твоя ситуация / без оценки</p><h1 id="page-title" tabindex="-1">Вот что я понял.</h1><p class="panel-intro">Проверь, всё ли верно. Ответы можно поправить.</p>
+  const content = `<p class="eyebrow">Границы / без оценки</p><h1 id="page-title" tabindex="-1">Для этой темы пока осторожнее.</h1><p class="panel-intro">Пробу можно перенести в личный черновик или выбрать другое дело.</p>
     <dl class="summary-list">${rows.map(([label, value]) => `<div class="summary-row"><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
     ${blocked ? `<div class="notice"><strong>Здесь цена ошибки может быть высокой.</strong> В первой пробе мы не предлагаем менять действия, которые затрагивают других людей, здоровье, деньги, работу или данные. Выбери другую тему для личного черновика.</div>
       <div class="panel-actions"><button class="primary-button" type="button" data-action="restart-flow">Выбрать другую тему ↗</button><button class="text-button" type="button" data-action="edit-answers">Поправить ответы</button></div>` : `<div class="panel-actions"><button class="primary-button red" type="button" data-action="get-task">Получить маленькое задание ↗</button><button class="text-button" type="button" data-action="edit-answers">Поправить ответы</button></div>`}`;
-  return flowFrame(content, 0, "К вопросам", "back-step");
+  return flowFrame(content, 0, "К границам", "back-step");
 }
 
 function taskView() {
   const task = currentTask();
-  const content = `<p class="eyebrow">Личная проба / 3 минуты</p><span class="task-rule">твоё правило: ${esc(short(state.answers[2], 54))}</span>
+  const content = `<p class="eyebrow">Личная проба / 3 минуты</p><span class="task-rule">тебя останавливает: ${esc(short(state.answers[1], 54))}</span>
     <h1 id="page-title" tabindex="-1">${esc(task.title)}</h1>
     <p class="panel-intro">Начнём с экранной ошибки. Потом ты решишь, делать ли похожий шаг вне приложения.</p>
     <p class="task-instruction">${esc(task.simulation)}</p>
     <p class="task-boundary"><strong>Граница:</strong> ${esc(task.boundary)}</p>
     <div class="panel-actions"><button class="primary-button red" type="button" data-action="simulate">Попробовать на экране ↗</button><button class="secondary-button" type="button" data-action="other-task">Другое задание</button><button class="text-button" type="button" data-action="skip-sim">Сразу к пробе</button></div>`;
-  return flowFrame(content, 0, "К ответам", "to-summary");
+  return flowFrame(content, 0, "К ответам", "to-answers");
 }
 
 function errorSvg() {
@@ -302,7 +413,7 @@ function simulation() {
 function realTask() {
   const task = currentTask();
   return flowFrame(`<p class="eyebrow">За пределами экрана / по желанию</p><h1 id="page-title" tabindex="-1">Теперь твой ход.</h1>
-    <p class="panel-intro">Экранная ошибка уже стала началом. Попробуй небольшое отклонение от своего правила в личном черновике.</p>
+    <p class="panel-intro">Экранная ошибка уже стала началом. Попробуй небольшой другой ход в личном черновике.</p>
     <div class="real-task">${esc(task.real)}</div><p class="task-boundary"><strong>Граница:</strong> ${esc(task.boundary)}</p>
     <div class="panel-actions"><button class="primary-button red" type="button" data-action="tried">Получилось попробовать ↗</button><button class="text-button" type="button" data-action="finish-without">Закончить без пробы</button></div>`, 0, "К симуляции", "to-sim");
 }
@@ -319,11 +430,11 @@ function done() {
   return flowFrame(`${doneMark()}<p class="eyebrow">Маленький эксперимент завершён</p><h1 id="page-title" tabindex="-1">Уже не с нуля.</h1>
     <p class="panel-intro">Ты попробовал(а) другой ход. Не обязательно решать, хорошо ли вышло: иногда достаточно увидеть возможность.</p>
     ${state.reflection ? `<div class="notice"><strong>Твоя заметка:</strong><br>${esc(state.reflection)}</div>` : ""}
-    <div class="panel-actions"><button class="primary-button red" type="button" data-action="restart-flow">Ещё одна ошибка ↗</button><button class="text-button" type="button" data-action="home">На главную</button></div>`, 0, "На главную", "home");
+    <div class="panel-actions"><button class="primary-button red" type="button" data-action="start">Ещё одна ошибка ↗</button><button class="text-button" type="button" data-action="home">На главную</button></div>`, 0, "На главную", "home");
 }
 
 function render(shouldFocus = false) {
-  const views = { landing, flow: question, summary, task: taskView, sim: simulation, real: realTask, reflection, done };
+  const views = { landing, game, "game-result": gameResult, flow: question, summary, task: taskView, sim: simulation, real: realTask, reflection, done };
   document.getElementById("app").innerHTML = shell((views[state.screen] || landing)());
   save();
   if (shouldFocus) {
@@ -333,18 +444,19 @@ function render(shouldFocus = false) {
 }
 
 function move(screen) {
+  if (state.gameRound === 2 && screen !== "game") stopRunner();
   state.screen = screen;
   state.validation = "";
   render(true);
 }
 
 function nextQuestion() {
-  if (state.step === 4) {
+  if (state.step === 2) {
     const selected = document.querySelector('input[name="risk"]:checked');
     if (!selected) { state.validation = "Выбери один вариант, чтобы мы учли границы пробы."; render(); return; }
     state.risk = selected.value;
     state.boundaries = document.getElementById("answer").value.trim();
-    move("summary");
+    move(isHighStakes() ? "summary" : "task");
     return;
   }
   const answer = document.getElementById("answer").value.trim();
@@ -363,7 +475,7 @@ document.addEventListener("submit", event => {
 
 document.addEventListener("input", event => {
   if (event.target.id === "answer") {
-    if (state.step === 4) state.boundaries = event.target.value;
+    if (state.step === 2) state.boundaries = event.target.value;
     else state.answers[state.step] = event.target.value;
     state.validation = "";
     save();
@@ -382,7 +494,47 @@ document.addEventListener("click", event => {
   if (action === "about") { document.getElementById("about-dialog").showModal(); return; }
   if (action === "close-about") { document.getElementById("about-dialog").close(); return; }
   if (action === "home") { move("landing"); return; }
-  if (action === "start") { state.step = 0; move("flow"); return; }
+  if (button.classList.contains("back-odd") && button.dataset.falling !== "done") {
+    if (button.dataset.falling === "1") return;
+    if (state.gameRound === 2 && state.runnerRunning) stopRunner();
+    button.dataset.falling = "1";
+    button.classList.add("is-falling");
+    window.setTimeout(() => { button.dataset.falling = "done"; button.click(); }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
+    return;
+  }
+  if (action === "start") { state.gameRound = 0; state.gameChoice = null; state.halfUsed = false; move("game"); return; }
+  if (action === "half") { state.halfUsed = true; render(); return; }
+  if (action === "game-choice") { state.gameChoice = Number(button.dataset.value); move("game-result"); return; }
+  if (action === "to-game") { if (state.gameRound === 2 && state.runnerWave >= runnerObstacles.length) { state.runnerLane = 1; state.runnerWave = 0; state.runnerPhase = 0; state.runnerScore = 0; state.runnerRunning = false; } move("game"); return; }
+  if (action === "to-result") { move("game-result"); return; }
+  if (action === "to-first-result") { state.gameRound = 0; move("game-result"); return; }
+  if (action === "next-game") { state.gameRound += 1; state.tetrisCells = Array(30).fill(0); state.drops = 0; state.runnerLane = 1; state.runnerWave = 0; state.runnerPhase = 0; state.runnerScore = 0; state.runnerRunning = false; state.lastFeedback = ""; move("game"); return; }
+  if (action === "to-previous-result") { stopRunner(); state.runnerRunning = false; state.gameRound = 1; move("game-result"); return; }
+  if (action === "replay-runner") { state.runnerLane = 1; state.runnerWave = 0; state.runnerPhase = 0; state.runnerScore = 0; state.runnerRunning = false; state.lastFeedback = ""; move("game"); return; }
+  if (action === "runner-start") { startRunner(); render(); return; }
+  if (action === "runner-left") { shiftRunner(-1); return; }
+  if (action === "runner-right") { shiftRunner(1); return; }
+  if (action === "drop-block") {
+    if (state.drops >= 4) return;
+    const column = Number(button.dataset.value);
+    const cells = state.tetrisCells;
+    const color = state.drops + 1;
+    const place = (col, startRow) => {
+      for (let row = startRow; row >= 0; row--) {
+        const index = row * 5 + col;
+        if (!cells[index]) { cells[index] = color; return; }
+      }
+    };
+    place(column, 5);
+    place(column, 4);
+    place((column + 1 + state.drops) % 5, 4);
+    state.drops += 1;
+    state.lastFeedback = ["Первый неровный ход. Игра продолжается.", "Ещё кусочек не на месте — отлично.", "Поле всё менее идеальное. Так и задумано.", "Четыре неправильных хода засчитаны."][state.drops - 1];
+    render();
+    return;
+  }
+  if (action === "finish-game") { move("game-result"); return; }
+  if (action === "continue-flow") { state.step = 0; move("flow"); return; }
   if (action === "example") {
     const answer = document.getElementById("answer");
     answer.value = button.dataset.value;
@@ -393,7 +545,7 @@ document.addEventListener("click", event => {
     return;
   }
   if (action === "back-step") {
-    if (state.screen === "summary") { state.step = 4; move("flow"); }
+    if (state.screen === "summary") { state.step = 2; move("flow"); }
     else { state.step = Math.max(0, state.step - 1); move("flow"); }
     return;
   }
@@ -401,6 +553,7 @@ document.addEventListener("click", event => {
   if (action === "restart-flow") { state = freshState(); state.screen = "flow"; move("flow"); return; }
   if (action === "get-task") { if (!isHighStakes()) move("task"); return; }
   if (action === "to-summary") { move("summary"); return; }
+  if (action === "to-answers") { state.step = 2; move("flow"); return; }
   if (action === "other-task") { state.taskIndex += 1; render(true); return; }
   if (action === "simulate") { state.errorMade = false; state.transformation = ""; move("sim"); return; }
   if (action === "skip-sim" || action === "to-real") { move("real"); return; }
@@ -419,4 +572,37 @@ document.addEventListener("click", event => {
   if (action === "finish") { state.reflection = document.getElementById("reflection")?.value.trim() || ""; move("done"); }
 });
 
+document.addEventListener("pointerdown", event => {
+  if (event.target.closest("[data-runner-board]")) runnerPointerX = event.clientX;
+});
+
+document.addEventListener("pointerup", event => {
+  if (runnerPointerX === null || state.screen !== "game" || state.gameRound !== 2) return;
+  const delta = event.clientX - runnerPointerX;
+  runnerPointerX = null;
+  if (Math.abs(delta) > 28) shiftRunner(delta > 0 ? 1 : -1);
+});
+
+document.addEventListener("keydown", event => {
+  if (state.screen !== "game" || state.gameRound !== 2 || !state.runnerRunning) return;
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    event.preventDefault();
+    shiftRunner(event.key === "ArrowLeft" ? -1 : 1);
+  }
+});
+
 render();
+
+const ctaPhrases = [["СОВЕРШИТЬ", "ошибку"], ["НАЧАТЬ", "криво"], ["СДЕЛАТЬ", "не так"], ["ПОПРОБОВАТЬ", "иначе"]];
+let ctaPhraseIndex = 0;
+window.setInterval(() => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const phrase = document.querySelector(".hero-phrase");
+  if (!phrase) return;
+  ctaPhraseIndex = (ctaPhraseIndex + 1) % ctaPhrases.length;
+  const [first, second] = ctaPhrases[ctaPhraseIndex];
+  phrase.innerHTML = `<span class="phrase-top">${first}</span><span class="phrase-bottom">${second}</span>`;
+  phrase.classList.remove("typing");
+  void phrase.offsetWidth;
+  phrase.classList.add("typing");
+}, 2500);
