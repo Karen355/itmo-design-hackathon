@@ -518,7 +518,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 .playing-shell .site-main { width: min(100% - 28px, 1240px); }
 .playing-shell .site-footer { min-height: 64px; border: 0; justify-content: flex-start; }
 .home-bottom { padding: 8px 0; border: 0; background: none; color: var(--ink); font-family: "Emotical", var(--hand); font-size: 28px; cursor: pointer; }
-.playing-shell .game-page { position: relative; padding-top: 20px; }
+.playing-shell .game-page { position: relative; padding-top: 20px; padding-bottom: 0; }
 .playing-shell .game-page .flow-top { position: absolute; top: 20px; right: 0; z-index: 3; width: 43%; display: flex; justify-content: flex-start; margin: 0; }
 .skip-game { padding: 0; border: 0; background: none; color: var(--ink); font-family: "Emotical", var(--hand); font-size: clamp(24px, 3.5vw, 39px); line-height: 1.1; text-align: left; cursor: pointer; }
 .playing-shell .game-layout { display: block; }
