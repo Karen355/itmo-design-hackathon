@@ -366,6 +366,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 @font-face { font-family: "Intel One Mono"; src: url("./assets/fonts/IntelOneMono-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 :root { --paper: #fff0dc; --paper-light: #fff8eb; --ink: #2a2826; --red: #ff3b0a; --lime: #d7ed33; --hand: "Caveat", cursive; }
 body { background: var(--paper); }
+h1[tabindex="-1"]:focus { outline: none; }
+.back-odd { transform: none; text-decoration-style: solid; text-decoration-color: var(--ink); }
 .site-header { min-height: 56px; width: min(100% - 34px, 1240px); border-bottom: 0; }
 .home-shell .site-header { display: flex; }
 .brand { font-family: var(--body); font-size: 17px; font-weight: 700; transform: none; }
