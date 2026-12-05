@@ -222,7 +222,7 @@ function fitHeroTitle() {
   if (!top || !copy) return;
   top.style.fontSize = "100px";
   const width = top.scrollWidth;
-  const available = copy.clientWidth - 8;
+  const available = copy.clientWidth * .9;
   top.style.fontSize = `${Math.max(28, Math.min(115, 100 * available / width))}px`;
 }
 
@@ -230,7 +230,10 @@ function render(focus = false) {
   const view = state.screen === "landing" ? landing() : state.screen === "game" ? game() : result();
   document.getElementById("app").innerHTML = shell(view);
   save();
-  if (state.screen === "landing") requestAnimationFrame(fitHeroTitle);
+  if (state.screen === "landing") {
+    requestAnimationFrame(fitHeroTitle);
+    window.setTimeout(() => document.querySelector(".phrase-top")?.classList.remove("ink-enter"), 650);
+  }
   if (focus) {
     window.scrollTo({ top: 0, behavior: "instant" });
     requestAnimationFrame(() => document.getElementById("page-title")?.focus());
@@ -470,6 +473,7 @@ window.setInterval(() => {
   top.classList.remove("ink-enter");
   void top.offsetWidth;
   top.classList.add("ink-enter");
+  window.setTimeout(() => top.classList.remove("ink-enter"), 650);
 }, 2900);
 
 render();
